@@ -1,0 +1,248 @@
+<section class="ofertas-module">
+  <div class="ofertas-header">
+    <div>
+      <h2>Ofertas Nacionales AeroTravel</h2>
+      <p>Cada oferta tiene su modalidad, fechas y cupo de pasajeros predefinido. Revisa las condiciones antes de confirmar.</p>
+    </div>
+
+    @if (!modoInicioInvitado) {
+      <div class="ofertas-header-actions">
+        <button type="button" class="btn-back-orange" (click)="regresar()">
+          ← Volver al Panel
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (mensajeConfirmacionExito) {
+    <div class="oferta-success-banner">
+      <div>
+        <strong>¡Oferta confirmada!</strong> {{ mensajeConfirmacionExito }}
+      </div>
+      <button type="button" class="btn-close-banner" (click)="mensajeConfirmacionExito = ''">
+        Entendido
+      </button>
+    </div>
+  }
+
+  <div class="ofertas-grid">
+    @for (oferta of ofertas; track oferta.id) {
+      <article class="oferta-card">
+        <div>
+          <div class="oferta-card-top">
+            <span class="oferta-discount-badge">{{ oferta.descuentoPorc }}% DE DESCUENTO</span>
+            <span class="oferta-mode-chip" [class.is-roundtrip]="oferta.modalidad === 'Ida y vuelta'">
+              {{ oferta.modalidad }} • {{ oferta.cantidadPasajeros }} {{ oferta.cantidadPasajeros === 1 ? 'pasajero' : 'pasajeros' }}
+            </span>
+          </div>
+
+          <h3 class="oferta-title">{{ oferta.titulo }}</h3>
+          <p class="oferta-route">{{ oferta.ruta }} • {{ oferta.aerolinea }} ({{ oferta.codigoVuelo }})</p>
+
+          <div class="oferta-dates-box">
+            <div class="oferta-date-item">
+              <span class="oferta-detail-label">Modalidad</span>
+              <strong class="oferta-detail-value">{{ oferta.modalidad }}</strong>
+            </div>
+
+            @if (oferta.modalidad === 'Ida y vuelta') {
+              <div class="oferta-date-item">
+                <span class="oferta-detail-label">Salida</span>
+                <strong class="oferta-detail-value">{{ oferta.fechaSalida }}</strong>
+              </div>
+              <div class="oferta-date-item">
+                <span class="oferta-detail-label">Regreso</span>
+                <strong class="oferta-detail-value">{{ oferta.fechaRegreso }}</strong>
+              </div>
+            } @else {
+              <div class="oferta-date-item oferta-date-span-two">
+                <span class="oferta-detail-label">Fecha de vuelo (Solo ida)</span>
+                <strong class="oferta-detail-value">{{ oferta.fechaSalida }}</strong>
+              </div>
+            }
+          </div>
+
+          <div class="oferta-schedule-line">
+            <span>Horario: <strong>{{ oferta.horarioSalida }} — {{ oferta.horarioLlegada }}</strong></span>
+            <span>Cupo fijo: <strong>{{ oferta.cantidadPasajeros }} {{ oferta.cantidadPasajeros === 1 ? 'pasajero' : 'pasajeros' }}</strong></span>
+          </div>
+
+          <div class="oferta-conditions-box">
+            <div class="oferta-conditions-title">Condiciones de la oferta</div>
+            <ul class="oferta-conditions-list">
+              @for (cond of oferta.condiciones; track cond) {
+                <li>{{ cond }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+
+        <div class="oferta-card-bottom">
+          <div class="oferta-pricing-box">
+            <div>
+              <span class="oferta-price-caption">
+                Tarifa por persona ({{ oferta.cantidadPasajeros }} {{ oferta.cantidadPasajeros === 1 ? 'pasajero' : 'pasajeros' }})
+              </span>
+              <div class="oferta-prices-row">
+                <span class="oferta-base-price">
+                  {{ oferta.precioBase | currency:'USD':'symbol':'1.2-2' }}
+                </span>
+                <strong class="oferta-final-price">
+                  {{ calcularPrecioUnitarioFinal(oferta) | currency:'USD':'symbol':'1.2-2' }}
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn-aprovechar-oferta"
+            (click)="abrirModalConfirmacion(oferta)">
+            Aprovechar oferta
+          </button>
+        </div>
+      </article>
+    }
+  </div>
+
+  @if (modalConfirmacionAbierto && ofertaSeleccionada) {
+    <div class="oferta-modal-backdrop" (click)="cerrarModalConfirmacion()">
+      <div class="oferta-modal-card" (click)="$event.stopPropagation()">
+        <div class="oferta-modal-header">
+          <div>
+            <span class="oferta-modal-tag">CONFIRMACIÓN DE OFERTA</span>
+            <h3>¿Estás seguro de aprovechar esta oferta?</h3>
+          </div>
+          <button
+            type="button"
+            class="btn-modal-close"
+            aria-label="Cerrar ventana de confirmación"
+            (click)="cerrarModalConfirmacion()">
+            ✕
+          </button>
+        </div>
+
+        <div class="oferta-modal-summary">
+          <div class="summary-top">
+            <strong>{{ ofertaSeleccionada.titulo }}</strong>
+            <span class="summary-code">{{ ofertaSeleccionada.codigoOferta }}</span>
+          </div>
+          <p class="summary-sub">
+            {{ ofertaSeleccionada.aerolinea }} • Vuelo {{ ofertaSeleccionada.codigoVuelo }} • {{ ofertaSeleccionada.ruta }}
+          </p>
+
+          <div class="summary-grid">
+            <div class="summary-item">
+              <span>Modalidad</span>
+              <strong>{{ ofertaSeleccionada.modalidad }}</strong>
+            </div>
+
+            <div class="summary-item">
+              <span>Pasajeros asignados</span>
+              <strong>{{ ofertaSeleccionada.cantidadPasajeros }} {{ ofertaSeleccionada.cantidadPasajeros === 1 ? 'pasajero (fijo)' : 'pasajeros (fijo)' }}</strong>
+            </div>
+
+            @if (ofertaSeleccionada.modalidad === 'Ida y vuelta') {
+              <div class="summary-item">
+                <span>Desde (Salida)</span>
+                <strong>{{ ofertaSeleccionada.fechaSalida }}</strong>
+              </div>
+              <div class="summary-item">
+                <span>Hasta (Regreso)</span>
+                <strong>{{ ofertaSeleccionada.fechaRegreso }}</strong>
+              </div>
+            } @else {
+              <div class="summary-item">
+                <span>Día de vuelo</span>
+                <strong>{{ ofertaSeleccionada.fechaSalida }}</strong>
+              </div>
+            }
+
+            <div class="summary-item">
+              <span>Horario</span>
+              <strong>{{ ofertaSeleccionada.horarioSalida }} — {{ ofertaSeleccionada.horarioLlegada }}</strong>
+            </div>
+            <div class="summary-item">
+              <span>Equipaje</span>
+              <strong>{{ ofertaSeleccionada.equipaje }}</strong>
+            </div>
+            <div class="summary-item">
+              <span>Descuento</span>
+              <strong>{{ ofertaSeleccionada.descuentoPorc }}% OFF</strong>
+            </div>
+          </div>
+
+          <div class="summary-conditions">
+            <div class="summary-conditions-label">Condiciones aceptadas en esta tarifa:</div>
+            <ul>
+              @for (cond of ofertaSeleccionada.condiciones; track cond) {
+                <li>{{ cond }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+
+        <div class="oferta-confirm-form">
+          <div class="passengers-registration-section">
+            <div class="passengers-reg-header">
+              <span>Registro de {{ ofertaSeleccionada.cantidadPasajeros === 1 ? 'pasajero' : 'pasajeros' }}</span>
+              <span class="fixed-quota-badge">
+                Cupo fijo: {{ ofertaSeleccionada.cantidadPasajeros }}
+              </span>
+            </div>
+
+            @for (pax of pasajerosRegistro; track $index) {
+              <div class="passenger-block-card">
+                <div class="passenger-block-title">Pasajero {{ $index + 1 }}</div>
+                <div class="confirm-row-split">
+                  <div class="confirm-field">
+                    <label [for]="'nombrePax' + $index">Nombre completo</label>
+                    <input
+                      [id]="'nombrePax' + $index"
+                      type="text"
+                      [(ngModel)]="pax.nombreCompleto"
+                      placeholder="Ej. Carlos Pérez">
+                  </div>
+
+                  <div class="confirm-field">
+                    <label [for]="'docPax' + $index">Cédula / Pasaporte</label>
+                    <input
+                      [id]="'docPax' + $index"
+                      type="text"
+                      [(ngModel)]="pax.documentoIdentidad"
+                      placeholder="Ej. 0912345678">
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <label class="confirm-checkbox-row">
+            <input type="checkbox" [(ngModel)]="aceptaCondicionesModal">
+            <span>
+              Confirmo que he revisado las fechas, el tipo de viaje ({{ ofertaSeleccionada.modalidad }}), el cupo de {{ ofertaSeleccionada.cantidadPasajeros }} {{ ofertaSeleccionada.cantidadPasajeros === 1 ? 'pasajero' : 'pasajeros' }} y acepto las condiciones de la oferta.
+            </span>
+          </label>
+
+          <div class="confirm-total-bar">
+            <span>Total a confirmar ({{ ofertaSeleccionada.cantidadPasajeros }} {{ ofertaSeleccionada.cantidadPasajeros === 1 ? 'pasajero' : 'pasajeros' }})</span>
+            <strong>{{ calcularTotalConfirmacion() | currency:'USD':'symbol':'1.2-2' }}</strong>
+          </div>
+
+          @if (errorConfirmacion) {
+            <div class="confirm-error-msg">{{ errorConfirmacion }}</div>
+          }
+
+          <div class="oferta-modal-actions">
+            <button type="button" class="btn-modal-cancel" (click)="cerrarModalConfirmacion()">
+              Revisar otra vez
+            </button>
+            <button type="button" class="btn-modal-confirm" (click)="confirmarAprovecharOferta()">
+              {{ modoInicioInvitado ? 'Continuar e iniciar sesión' : 'Sí, confirmar oferta' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</section>

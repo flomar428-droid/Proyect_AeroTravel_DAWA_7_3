@@ -1,0 +1,299 @@
+.paso2-page {
+  max-width: 980px;
+  margin: 24px auto 48px;
+  padding: 0 18px;
+  color: #f8fafc;
+}
+
+.paso2-container {
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.paso2-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #1e293b;
+}
+
+.paso2-badge {
+  display: inline-block;
+  background: rgba(228, 87, 46, 0.18);
+  color: #ff8a65;
+  border: 1px solid rgba(228, 87, 46, 0.45);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.paso2-header h2 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.paso2-header p {
+  margin: 0;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.paso2-resumen {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.total-destacado {
+  color: #ff8a65;
+}
+
+.paso2-card {
+  background: #141b26;
+  border: 1px solid #2b384c;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 22px;
+}
+
+.paso2-card:last-of-type {
+  margin-bottom: 0;
+}
+
+.paso2-card h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.titular-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.titular-alert-dot {
+  background: #e4572e;
+  color: #ffffff;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.paso2-subtitle {
+  margin: 0 0 16px;
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.campo label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-bottom: 6px;
+}
+
+.campo input,
+.campo select {
+  width: 100%;
+  background: #1e293b;
+  color: #ffffff;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.pax-box .campo input,
+.pax-box .campo select {
+  background: #0f172a;
+  padding: 9px 11px;
+  border-radius: 9px;
+}
+
+.campo input:focus,
+.campo select:focus {
+  border-color: #e4572e;
+}
+
+.fecha-nac-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1.1fr;
+  gap: 8px;
+}
+
+.checks-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12.5px;
+  color: #e2e8f0;
+  margin-top: 8px;
+}
+
+.check-item {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #e2e8f0;
+  cursor: pointer;
+}
+
+.check-item input[type='checkbox'] {
+  margin-top: 2px;
+  accent-color: #e4572e;
+}
+
+.check-muted {
+  color: #cbd5e1;
+}
+
+.check-espaciado {
+  margin-bottom: 10px;
+}
+
+.obligatorio-txt {
+  color: #ff8a65;
+}
+
+.aviso-info {
+  background: rgba(14, 165, 233, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #bae6fd;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  margin-bottom: 18px;
+}
+
+.lista-pasajeros {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pax-box {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.pax-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.pax-box-head strong {
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.asiento-tag {
+  font-size: 11.5px;
+  color: #6ee7b7;
+  font-weight: 700;
+}
+
+.asistencia-fila {
+  padding-top: 6px;
+}
+
+.paso2-error {
+  margin-top: 14px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.paso2-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+
+.btn-volver {
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-confirmar {
+  background: #e4572e;
+  color: #ffffff;
+  border: 1px solid #e4572e;
+  border-radius: 10px;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-confirmar:hover {
+  background: #cf4720;
+}

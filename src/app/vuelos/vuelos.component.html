@@ -1,82 +1,620 @@
-<section class="master-dashboard-section">
-  <div class="master-dashboard-container">
-    <div class="dashboard-hero-card" style="background-color: #0d1b2a !important; padding: 30px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-      
-      <!-- Cabecera unificada: Título a la izquierda, Botón de retorno a la derecha -->
-      <div class="welcome-text-group" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <div>
-          <h2 style="color: #ffffff; margin: 0 0 5px 0;">Gestión de Vuelos (AeroTravel)</h2>
-          <p style="color: #a0aec0; margin: 0;">Administre los vuelos activos, filtre registros o modifique su información.</p>
-        </div>
-        <button class="btn-uni-search" (click)="regresar()">← Volver al Panel</button>
-      </div>
+<section class="vuelos-module">
+  <div class="vuelos-header">
+    <div>
+      <h2>Mis vuelos</h2>
+      <p>Vista previa de tus vuelos, pasajeros, check-in, boletos y detalle completo en un solo lugar.</p>
+    </div>
 
-      <!-- Input de filtrado superior -->
-      <mat-form-field appearance="outline" style="width: 100%; margin-bottom: 15px;">
-        <mat-label>Filtrar vuelos (por código, origen, destino...)</mat-label>
-        <input matInput (keyup)="aplicarFiltro($event)" placeholder="Ej. Quito, AV-101..." #input>
-        <mat-icon matSuffix>search</mat-icon>
-      </mat-form-field>
-
-      <!-- Tabla de Angular Material -->
-      <div class="mat-elevation-z8" style="border-radius: 8px; overflow: hidden; background-color: #0d1b2a !important;">
-        <table mat-table [dataSource]="dataSource" style="width: 100%;">
-
-          <!-- Columna Código -->
-          <ng-container matColumnDef="codigo">
-            <th mat-header-cell *matHeaderCellDef> Código </th>
-            <td mat-cell *matCellDef="let element"> {{element.codigo}} </td>
-          </ng-container>
-
-          <!-- Columna Origen -->
-          <ng-container matColumnDef="origen">
-            <th mat-header-cell *matHeaderCellDef> Origen </th>
-            <td mat-cell *matCellDef="let element"> {{element.origen}} </td>
-          </ng-container>
-
-          <!-- Columna Destino -->
-          <ng-container matColumnDef="destino">
-            <th mat-header-cell *matHeaderCellDef> Destino </th>
-            <td mat-cell *matCellDef="let element"> {{element.destino}} </td>
-          </ng-container>
-
-          <!-- Columna Fecha -->
-          <ng-container matColumnDef="fecha">
-            <th mat-header-cell *matHeaderCellDef> Fecha </th>
-            <td mat-cell *matCellDef="let element"> {{element.fecha}} </td>
-          </ng-container>
-
-          <!-- Columna Estado -->
-          <ng-container matColumnDef="estado">
-            <th mat-header-cell *matHeaderCellDef> Estado </th>
-            <td mat-cell *matCellDef="let element"> {{element.estado}} </td>
-          </ng-container>
-
-          <!-- Columna Acciones (Modificar / Eliminar) -->
-          <ng-container matColumnDef="acciones">
-            <th mat-header-cell *matHeaderCellDef style="text-align: center;"> Acciones </th>
-            <td mat-cell *matCellDef="let element" style="text-align: center;">
-              <button mat-stroked-button color="primary" (click)="abrirDialogoEditar(element)" style="margin-right: 8px;">
-                <mat-icon>edit</mat-icon> Modificar
-              </button>
-              <button mat-stroked-button color="warn" (click)="eliminarVuelo(element.id)">
-                <mat-icon>delete</mat-icon> Eliminar
-              </button>
-            </td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-
-          <!-- Fila cuando no hay resultados -->
-          <tr class="mat-row" *matNoDataRow>
-            <td class="mat-cell" colspan="6" style="padding: 16px; text-align: center;">
-              No hay datos que coincidan con el filtro "{{input.value}}"
-            </td>
-          </tr>
-        </table>
-      </div>
-
+    <div class="vuelos-header-actions">
+      <button type="button" class="btn-primary-orange" (click)="toggleNuevoVuelo()">
+        + Nuevo Vuelo
+      </button>
+      <button type="button" class="btn-back-orange" (click)="volverAlPanel()">
+        ← Volver al Panel
+      </button>
     </div>
   </div>
+
+  @if (mensajeAccionOk) {
+    <div class="vuelos-ok-banner">{{ mensajeAccionOk }}</div>
+  }
+
+  @if (mostrarNuevoVuelo) {
+    <div class="vuelos-card vuelos-card-accent">
+      <div class="card-top-row">
+        <h3>Registrar Nuevo Vuelo</h3>
+        <button type="button" class="btn-icon-close" (click)="mostrarNuevoVuelo = false">✕</button>
+      </div>
+
+      <div class="form-grid-nuevo">
+        <div>
+          <label class="field-label">Código</label>
+          <input type="text" class="field-control" [(ngModel)]="nuevoVuelo.codigo" placeholder="AT-505">
+        </div>
+
+        <div>
+          <label class="field-label">Modalidad</label>
+          <select class="field-control" [(ngModel)]="nuevoVuelo.tipoViaje" (change)="actualizarPrecioNuevoVuelo()">
+            <option value="Solo ida">Solo ida</option>
+            <option value="Ida y vuelta">Ida y vuelta</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label">Origen</label>
+          <select class="field-control" [(ngModel)]="nuevoVuelo.origen" (change)="actualizarPrecioNuevoVuelo()">
+            @for (ciudad of destinosEcuador; track ciudad) {
+              <option [value]="ciudad">{{ ciudad }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label">Destino</label>
+          <select class="field-control" [(ngModel)]="nuevoVuelo.destino" (change)="actualizarPrecioNuevoVuelo()">
+            @for (ciudad of destinosEcuador; track ciudad) {
+              <option [value]="ciudad">{{ ciudad }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label">Fecha</label>
+          <input type="date" class="field-control" [min]="fechaMinimaMesActual" [(ngModel)]="nuevoVuelo.fecha">
+        </div>
+
+        @if (nuevoVuelo.tipoViaje === 'Ida y vuelta') {
+          <div>
+            <label class="field-label">Fecha Regreso</label>
+            <input type="date" class="field-control" [min]="nuevoVuelo.fecha || fechaMinimaMesActual" [(ngModel)]="nuevoVuelo.fechaRegreso">
+          </div>
+        }
+
+        <div>
+          <label class="field-label">Precio (USD)</label>
+          <input
+            type="text"
+            class="field-control field-price-readonly"
+            [value]="nuevoVuelo.precio | currency:'USD':'symbol':'1.2-2'"
+            readonly
+            disabled>
+        </div>
+
+        <button type="button" class="btn-primary-sky" (click)="crearVuelo()">
+          Guardar Vuelo
+        </button>
+      </div>
+
+      @if (errorNuevo) {
+        <div class="error-inline-msg">{{ errorNuevo }}</div>
+      }
+    </div>
+  }
+
+  <div class="vuelos-card">
+    <div class="filters-title">Filtros de búsqueda</div>
+
+    <div class="filters-grid">
+      <div>
+        <label class="field-label">Origen</label>
+        <select class="field-control" [(ngModel)]="filtroOrigen" (change)="aplicarFiltros()">
+          <option value="">Todos los orígenes</option>
+          @for (ciudad of destinosEcuador; track ciudad) {
+            <option [value]="ciudad">{{ ciudad }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label class="field-label">Destino</label>
+        <select class="field-control" [(ngModel)]="filtroDestino" (change)="aplicarFiltros()">
+          <option value="">Todos los destinos</option>
+          @for (ciudad of destinosEcuador; track ciudad) {
+            <option [value]="ciudad">{{ ciudad }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label class="field-label">Estado</label>
+        <select class="field-control" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
+          <option value="">Todos los estados</option>
+          @for (est of estadosDisponibles; track est) {
+            <option [value]="est">{{ est }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label class="field-label">Fecha</label>
+        <input type="date" class="field-control" [min]="fechaMinimaMesActual" [(ngModel)]="filtroFecha" (change)="aplicarFiltros()">
+      </div>
+    </div>
+
+    <div class="filters-actions">
+      <button type="button" class="btn-neutral" (click)="limpiarFiltros()">Limpiar</button>
+      <button type="button" class="btn-primary-sky" (click)="aplicarFiltros()">Buscar</button>
+    </div>
+  </div>
+
+  <!-- VISTA PREVIA EN TABLA -->
+  <div class="vuelos-card">
+    <div class="history-header">
+      <h3>Historial de Mis vuelos</h3>
+      <span class="total-pill">Total: {{ vuelosFiltrados.length }} registros</span>
+    </div>
+
+    <div class="table-responsive" (scroll)="cerrarMenuAcciones()">
+      <table class="flights-table flights-table-minimal">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Origen</th>
+            <th>Destino</th>
+            <th>Modalidad</th>
+            <th>Fecha</th>
+            <th>Pasajeros</th>
+            <th>Estado</th>
+            <th class="col-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of vuelosFiltrados; track v.id) {
+            <tr>
+              <td class="col-code">{{ v.codigo }}</td>
+              <td>{{ v.origen }}</td>
+              <td>{{ v.destino }}</td>
+              <td>
+                <span class="badge-mode" [class.badge-mode-round]="v.tipoViaje === 'Ida y vuelta'">
+                  {{ v.tipoViaje }}
+                </span>
+              </td>
+              <td class="col-date">
+                {{ v.fecha }}
+                @if (v.tipoViaje === 'Ida y vuelta' && v.fechaRegreso) {
+                  <span> → {{ v.fechaRegreso }}</span>
+                }
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="pax-count-badge"
+                  title="Ver o editar pasajeros registrados"
+                  (click)="abrirEditorPasajeros(v)">
+                  {{ obtenerListaPasajerosVuelo(v).length }}
+                  {{ obtenerListaPasajerosVuelo(v).length === 1 ? 'pasajero' : 'pasajeros' }}
+                </button>
+              </td>
+              <td>
+                <span
+                  class="badge-status"
+                  [class.status-reserved]="v.estado === 'Reservado'"
+                  [class.status-cancelled]="v.estado === 'Anulado'"
+                  [class.status-done]="v.estado !== 'Reservado' && v.estado !== 'Anulado'">
+                  {{ v.estado }}
+                </span>
+              </td>
+              <td class="col-right">
+                <div class="row-actions">
+                  <!-- DETALLE COMPLETO -->
+                  <button
+                    type="button"
+                    class="btn-action-eye"
+                    title="Ver detalle completo de reserva, pasajeros y boletos"
+                    aria-label="Ver detalle completo"
+                    (click)="abrirDetalleVuelo(v)">
+                    <span>Ver</span>
+                  </button>
+
+                  <!-- CHECK-IN -->
+                  <button
+                    type="button"
+                    class="btn-action-checkin"
+                    [disabled]="!puedeHacerCheckIn(v)"
+                    title="Realizar check-in y emitir boletos"
+                    (click)="abrirCheckInVuelo(v)">
+                    {{ v.estadoCheckIn === 'Realizado' ? 'Boletos / Check-in' : 'Check-in' }}
+                  </button>
+
+                  <!-- MENÚ TRES PUNTITOS: EDITAR, ANULAR, ELIMINAR -->
+                  <button
+                    type="button"
+                    class="btn-action-more"
+                    [class.is-open]="menuAccionesAbierto && menuAccionesVuelo?.id === v.id"
+                    title="Más acciones"
+                    aria-label="Más acciones"
+                    aria-haspopup="menu"
+                    [attr.aria-expanded]="menuAccionesAbierto && menuAccionesVuelo?.id === v.id"
+                    (click)="toggleMenuAcciones(v, $event)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <circle cx="12" cy="5" r="2" />
+                      <circle cx="12" cy="12" r="2" />
+                      <circle cx="12" cy="19" r="2" />
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+          @if (vuelosFiltrados.length === 0) {
+            <tr>
+              <td colspan="8" class="empty-table-msg">
+                No hay vuelos que coincidan con los filtros seleccionados.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MENÚ DESPLEGABLE DE TRES PUNTITOS -->
+  @if (menuAccionesAbierto && menuAccionesVuelo) {
+    <div class="actions-menu-backdrop" (click)="cerrarMenuAcciones()"></div>
+    <div
+      class="actions-dropdown-menu"
+      role="menu"
+      [style.top.px]="menuAccionesTop"
+      [style.left.px]="menuAccionesLeft"
+      (click)="$event.stopPropagation()">
+      <button
+        type="button"
+        role="menuitem"
+        class="actions-menu-item actions-menu-edit"
+        (click)="ejecutarEditarDesdeMenu(menuAccionesVuelo)">
+        <span>✎</span>
+        <span>Editar</span>
+      </button>
+
+      <button
+        type="button"
+        role="menuitem"
+        class="actions-menu-item actions-menu-cancel"
+        [disabled]="menuAccionesVuelo.estado === 'Anulado'"
+        (click)="ejecutarAnularDesdeMenu(menuAccionesVuelo.id)">
+        <span>⊘</span>
+        <span>Anular</span>
+      </button>
+
+      <div class="actions-menu-divider"></div>
+
+      <button
+        type="button"
+        role="menuitem"
+        class="actions-menu-item actions-menu-delete"
+        (click)="ejecutarEliminarDesdeMenu(menuAccionesVuelo.id)">
+        <span>✕</span>
+        <span>Eliminar</span>
+      </button>
+    </div>
+  }
+
+  <!-- MODAL DETALLE COMPLETO -->
+  @if (vueloDetalle) {
+    <div class="modal-backdrop" (click)="cerrarDetalleVuelo()">
+      <div class="modal-card modal-card-wide" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-edit-icon">◉</span>
+            <h3>Detalle Completo — {{ vueloDetalle.codigo }} ({{ vueloDetalle.codigoReserva }})</h3>
+          </div>
+          <button type="button" class="btn-icon-close" aria-label="Cerrar detalle" (click)="cerrarDetalleVuelo()">
+            ✕
+          </button>
+        </div>
+
+        <div class="detail-grid">
+          <div class="detail-box">
+            <span class="detail-label">Código de Vuelo</span>
+            <strong class="detail-val">{{ vueloDetalle.codigo }}</strong>
+          </div>
+          <div class="detail-box">
+            <span class="detail-label">Código de Reserva</span>
+            <strong class="detail-val">{{ vueloDetalle.codigoReserva }}</strong>
+          </div>
+          <div class="detail-box">
+            <span class="detail-label">Aerolínea</span>
+            <strong class="detail-val">{{ vueloDetalle.aerolinea }}</strong>
+          </div>
+          <div class="detail-box">
+            <span class="detail-label">Estado del Vuelo / Check-in</span>
+            <strong class="detail-val">{{ vueloDetalle.estado }} • {{ vueloDetalle.estadoCheckIn }}</strong>
+          </div>
+          <div class="detail-box">
+            <span class="detail-label">Ruta</span>
+            <strong class="detail-val">{{ vueloDetalle.origen }} → {{ vueloDetalle.destino }}</strong>
+          </div>
+          <div class="detail-box">
+            <span class="detail-label">Modalidad y Fechas</span>
+            <strong class="detail-val">
+              {{ vueloDetalle.tipoViaje }} ({{ vueloDetalle.fecha }}@if (vueloDetalle.tipoViaje === 'Ida y vuelta' && vueloDetalle.fechaRegreso) { → {{ vueloDetalle.fechaRegreso }} })
+            </strong>
+          </div>
+          <div class="detail-box">
+            <span class="detail-label">Total Tarifa (USD)</span>
+            <strong class="detail-val">{{ vueloDetalle.precio | currency:'USD':'symbol':'1.2-2' }}</strong>
+          </div>
+          <div class="detail-box">
+            <span class="detail-label">Teléfono de Contacto</span>
+            <strong class="detail-val">{{ vueloDetalle.telefonoContacto || '0991122334' }}</strong>
+          </div>
+        </div>
+
+        <div class="detail-pax-section">
+          <h4>Pasajeros y Boletos ({{ obtenerListaPasajerosVuelo(vueloDetalle).length }})</h4>
+          @for (pax of obtenerListaPasajerosVuelo(vueloDetalle); track pax.id; let i = $index) {
+            <div class="detail-pax-item">
+              <div>
+                <strong>{{ i + 1 }}. {{ pax.nombreCompleto }}</strong>
+                <div class="detail-pax-sub">
+                  Doc: {{ pax.documentoIdentidad }} • Asiento: {{ pax.asiento || 'Por asignar' }} • Tel: {{ pax.telefonoContacto || vueloDetalle.telefonoContacto }}
+                </div>
+              </div>
+              <div class="detail-pax-ticket">
+                @if (pax.checkInRealizado && pax.codigoBoleto) {
+                  <span class="ticket-pill">Boleto: {{ pax.codigoBoleto }}</span>
+                } @else {
+                  <span class="pending-pill">Check-in pendiente</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="modal-footer">
+          @if (puedeHacerCheckIn(vueloDetalle)) {
+            <button
+              type="button"
+              class="btn-action-checkin"
+              (click)="abrirCheckInVuelo(vueloDetalle); cerrarDetalleVuelo();">
+              Ir a Check-in / Boletos
+            </button>
+          }
+          <button type="button" class="btn-primary-orange" (click)="cerrarDetalleVuelo()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL CHECK-IN Y BOLETOS -->
+  @if (vueloCheckIn) {
+    <div class="modal-backdrop" (click)="cerrarCheckInVuelo()">
+      <div class="modal-card modal-card-wide" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-edit-icon">✓</span>
+            <h3>Check-in y Boletos — {{ vueloCheckIn.codigo }} ({{ vueloCheckIn.codigoReserva }})</h3>
+          </div>
+          <button type="button" class="btn-icon-close" aria-label="Cerrar check-in" (click)="cerrarCheckInVuelo()">
+            ✕
+          </button>
+        </div>
+
+        <p class="modal-subtitle">
+          Ruta: <strong>{{ vueloCheckIn.origen }} → {{ vueloCheckIn.destino }}</strong> • Fecha: <strong>{{ vueloCheckIn.fecha }}</strong>
+        </p>
+
+        @for (pax of pasajerosCheckIn; track pax.id; let idx = $index) {
+          <div class="checkin-pax-card">
+            <label class="checkin-check-row">
+              <input
+                type="checkbox"
+                [checked]="estaSeleccionadoCheckIn(pax.id)"
+                (change)="togglePasajeroCheckIn(pax.id)">
+              <span><strong>Pasajero {{ idx + 1 }}</strong> — Incluir en Check-in</span>
+            </label>
+
+            <div class="checkin-inputs-grid">
+              <div>
+                <label class="field-label">Nombre completo</label>
+                <input type="text" class="field-control" [(ngModel)]="pax.nombreCompleto">
+              </div>
+              <div>
+                <label class="field-label">Cédula / Pasaporte</label>
+                <input type="text" class="field-control" [(ngModel)]="pax.documentoIdentidad">
+              </div>
+              <div>
+                <label class="field-label">Asiento</label>
+                <input type="text" class="field-control" [(ngModel)]="pax.asiento" placeholder="10A">
+              </div>
+            </div>
+
+            @if (pax.codigoBoleto) {
+              <div class="ticket-issued-line">
+                Boleto emitido: <strong>{{ pax.codigoBoleto }}</strong>
+              </div>
+            }
+          </div>
+        }
+
+        @if (boletosGeneradosCheckIn.length > 0) {
+          <div class="tickets-summary-box">
+            <strong>Boletos electrónicos activos:</strong>
+            @for (bol of boletosGeneradosCheckIn; track bol.id) {
+              <div class="ticket-summary-row">
+                {{ bol.nombreCompleto }} ({{ bol.documentoIdentidad }}) — Asiento {{ bol.asiento }} — <strong>{{ bol.codigoBoleto }}</strong>
+              </div>
+            }
+          </div>
+        }
+
+        @if (errorCheckIn) {
+          <div class="modal-error-box">{{ errorCheckIn }}</div>
+        }
+
+        <div class="modal-footer">
+          <button type="button" class="btn-neutral" (click)="cerrarCheckInVuelo()">Cerrar</button>
+          <button type="button" class="btn-primary-orange" (click)="confirmarCheckInVuelo()">Confirmar Check-in y Boleto</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL EDITAR PASAJEROS DEL VUELO -->
+  @if (vueloEditandoPasajeros) {
+    <div class="modal-backdrop" (click)="cerrarEditorPasajeros()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-edit-icon">✎</span>
+            <h3>Pasajeros — {{ vueloEditandoPasajeros.codigo }}</h3>
+          </div>
+          <button type="button" class="btn-icon-close" aria-label="Cerrar modal" (click)="cerrarEditorPasajeros()">
+            ✕
+          </button>
+        </div>
+
+        @for (pax of pasajerosEnEdicion; track pax.id; let idx = $index) {
+          <div class="modal-field">
+            <label class="field-label">Pasajero {{ idx + 1 }}</label>
+            <input
+              type="text"
+              class="field-control"
+              [(ngModel)]="pax.nombreCompleto"
+              placeholder="Nombre completo"
+              style="margin-bottom: 6px;">
+            <input
+              type="text"
+              class="field-control"
+              [(ngModel)]="pax.documentoIdentidad"
+              placeholder="Cédula o pasaporte">
+          </div>
+        }
+
+        @if (errorPasajerosEdicion) {
+          <div class="modal-error-box">{{ errorPasajerosEdicion }}</div>
+        }
+
+        <div class="modal-footer">
+          <button type="button" class="btn-neutral" (click)="cerrarEditorPasajeros()">Cancelar</button>
+          <button type="button" class="btn-primary-orange" (click)="guardarCambiosPasajeros()">Guardar Pasajeros</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL FLOTANTE EDITAR VUELO -->
+  @if (editandoVuelo && vueloEnEdicion) {
+    <div class="modal-backdrop" (click)="cancelarEdicion()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-edit-icon">✎</span>
+            <h3>Editar Vuelo</h3>
+          </div>
+          <button type="button" class="btn-icon-close" aria-label="Cerrar modal" (click)="cancelarEdicion()">
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-mode-bar">
+          <span class="modal-mode-label">Modalidad</span>
+          <div class="modal-mode-switch">
+            <button
+              type="button"
+              class="modal-mode-btn"
+              [class.active]="vueloEnEdicion.idaYVuelta"
+              (click)="cambiarModalidadEdicion(true)">
+              Ida y vuelta
+            </button>
+            <button
+              type="button"
+              class="modal-mode-btn"
+              [class.active]="!vueloEnEdicion.idaYVuelta"
+              (click)="cambiarModalidadEdicion(false)">
+              Solo ida
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-field">
+          <div class="modal-label-row">
+            <label class="field-label">Código de Vuelo</label>
+            <span class="readonly-tag">Solo lectura</span>
+          </div>
+          <input type="text" class="field-control field-readonly" [value]="vueloEnEdicion.codigo" readonly disabled>
+        </div>
+
+        <div class="modal-field">
+          <label class="field-label-light">Origen</label>
+          <select class="field-control" [(ngModel)]="vueloEnEdicion.origen" (change)="actualizarPrecioEdicion()">
+            @for (ciudad of destinosEcuador; track ciudad) {
+              <option [value]="ciudad">{{ ciudad }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="modal-field">
+          <label class="field-label-light">Destino</label>
+          <select class="field-control" [(ngModel)]="vueloEnEdicion.destino" (change)="actualizarPrecioEdicion()">
+            @for (ciudad of destinosEcuador; track ciudad) {
+              <option [value]="ciudad">{{ ciudad }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="modal-field">
+          <label class="field-label-light">Fecha de Salida</label>
+          <input
+            type="date"
+            class="field-control"
+            [min]="fechaMinimaMesActual"
+            [(ngModel)]="vueloEnEdicion.fecha"
+            (change)="errorEdicion = ''">
+        </div>
+
+        @if (vueloEnEdicion.idaYVuelta) {
+          <div class="modal-field">
+            <label class="field-label-light">Fecha de Regreso</label>
+            <input
+              type="date"
+              class="field-control"
+              [min]="vueloEnEdicion.fecha || fechaMinimaMesActual"
+              [(ngModel)]="vueloEnEdicion.fechaRegreso"
+              (change)="errorEdicion = ''">
+          </div>
+        }
+
+        <div class="modal-field">
+          <div class="modal-label-row">
+            <label class="field-label">Precio (USD)</label>
+            <span class="price-mode-tag">
+              {{ vueloEnEdicion.idaYVuelta ? 'Ida y vuelta' : 'Solo ida' }}
+            </span>
+          </div>
+          <input
+            type="text"
+            class="field-control field-price-readonly"
+            [value]="vueloEnEdicion.precio | currency:'USD':'symbol':'1.2-2'"
+            readonly
+            disabled>
+        </div>
+
+        <div class="modal-field modal-field-last">
+          <div class="modal-label-row">
+            <label class="field-label">Estado</label>
+            <span class="readonly-tag">Solo lectura</span>
+          </div>
+          <input
+            type="text"
+            class="field-control field-readonly"
+            [class.state-cancelled]="vueloEnEdicion.estado === 'Anulado'"
+            [class.state-reserved]="vueloEnEdicion.estado === 'Reservado'"
+            [class.state-done]="vueloEnEdicion.estado !== 'Anulado' && vueloEnEdicion.estado !== 'Reservado'"
+            [value]="vueloEnEdicion.estado"
+            readonly
+            disabled>
+        </div>
+
+        @if (errorEdicion) {
+          <div class="modal-error-box">{{ errorEdicion }}</div>
+        }
+
+        <div class="modal-footer">
+          <button type="button" class="btn-neutral" (click)="cancelarEdicion()">✕ Cancelar</button>
+          <button type="button" class="btn-primary-orange" (click)="guardarEdicion()">Guardar Cambios</button>
+        </div>
+      </div>
+    </div>
+  }
 </section>

@@ -1,82 +1,391 @@
 <section class="master-dashboard-section">
   <div class="master-dashboard-container">
-    
-    <!-- ENCABEZADO DE BIENVENIDA Y BUSCADOR UNIFICADO -->
-    <div class="dashboard-hero-card">
-      <div class="welcome-text-group">
-        <h2>Hola, <span class="highlight">{{ nombreUsuario }}</span></h2>
-        <p>Tu espacio personal de viajero. Gestiona tus itinerarios o busca tu próximo vuelo al instante.</p>
-      </div>
 
-      <div class="unified-flight-bar">
-        <div class="uni-field">
-          <label>Origen</label>
-          <input type="text" placeholder="¿Desde dónde viajas?">
-        </div>
-        <div class="uni-field">
-          <label>Destino</label>
-          <input type="text" placeholder="¿A dónde te diriges?">
-        </div>
-        <div class="uni-field">
-          <label>Fecha</label>
-          <input type="date">
-        </div>
-        <button class="btn-uni-search" (click)="irA('vuelos')">
-          <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          Buscar
-        </button>
+    <!-- Encabezado fuera del contenedor -->
+    <div class="welcome-text-group">
+      <div>
+        <h2>
+          Hola, <span class="highlight">{{ nombreUsuario }}</span>
+        </h2>
+        
       </div>
     </div>
 
-    <!-- SECCIÓN DE ACCIONES RÁPIDAS DEL PASAJERO -->
-    <div class="quick-actions-section">
-      <h3 class="section-title-label">Acciones Rápidas del Pasajero</h3>
-      
+    <!-- 1. CONTENEDOR DE BÚSQUEDA -->
+    <div class="dashboard-hero-card">
+      <!-- Selector Ida y vuelta / Solo ida remarcado arriba a la izquierda -->
+      <div style="display: flex; justify-content: flex-start; align-items: center; margin-bottom: 16px;">
+        <div
+          role="group"
+          aria-label="Modalidad de viaje"
+          style="display: inline-flex; align-items: center; background: #090d16; border: 1.5px solid rgba(228, 87, 46, 0.65); border-radius: 999px; padding: 3px; gap: 4px; box-shadow: 0 0 0 2px rgba(228, 87, 46, 0.18), 0 6px 16px rgba(0, 0, 0, 0.4);">
+          <button
+            type="button"
+            (click)="seleccionarModoViaje(true)"
+            [style.background]="idaYVuelta ? '#E4572E' : 'rgba(30, 41, 59, 0.65)'"
+            [style.color]="idaYVuelta ? '#ffffff' : '#e2e8f0'"
+            [style.border]="idaYVuelta ? '1px solid #ff7a52' : '1px solid rgba(148, 163, 184, 0.25)'"
+            style="min-width: 112px; text-align: center; border-radius: 999px; padding: 7px 16px; font-size: 12.5px; font-weight: 800; cursor: pointer; line-height: 1.1; white-space: nowrap; transition: all 150ms ease;">
+            Ida y vuelta
+          </button>
+          <button
+            type="button"
+            (click)="seleccionarModoViaje(false)"
+            [style.background]="!idaYVuelta ? '#E4572E' : 'rgba(30, 41, 59, 0.65)'"
+            [style.color]="!idaYVuelta ? '#ffffff' : '#e2e8f0'"
+            [style.border]="!idaYVuelta ? '1px solid #ff7a52' : '1px solid rgba(148, 163, 184, 0.25)'"
+            style="min-width: 112px; text-align: center; border-radius: 999px; padding: 7px 16px; font-size: 12.5px; font-weight: 800; cursor: pointer; line-height: 1.1; white-space: nowrap; transition: all 150ms ease;">
+            Solo ida
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de búsqueda simétrica -->
+      <div class="dash-search-bar">
+        <!-- Origen / Destino -->
+        <div class="dash-route-pair">
+          <div class="dash-route-col">
+            <div class="dash-mini-label">Origen</div>
+            <select [(ngModel)]="origen" (change)="reconstruirGrillas()" class="dash-clean-select">
+              @for (ciudad of destinosEcuador; track ciudad) {
+                <option [value]="ciudad" class="dash-option">{{ ciudad }}</option>
+              }
+            </select>
+          </div>
+
+          <button
+            type="button"
+            (click)="intercambiarCiudades()"
+            title="Intercambiar origen y destino"
+            class="dash-swap-btn">
+            ⇄
+          </button>
+
+          <div class="dash-route-col">
+            <div class="dash-mini-label">Destino</div>
+            <select [(ngModel)]="destino" (change)="reconstruirGrillas()" class="dash-clean-select">
+              @for (ciudad of destinosEcuador; track ciudad) {
+                <option [value]="ciudad" class="dash-option">{{ ciudad }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <!-- Fechas + Calendario desplegable -->
+        <div class="dash-date-wrapper">
+          <div
+            class="dash-date-box"
+            [class.single-col]="!idaYVuelta"
+            [class.is-open]="mostrarSelectorFechas"
+            [class.has-error]="resaltarFaltaFecha">
+            <div (click)="toggleSelectorFechas('ida')" class="dash-date-col">
+              <div class="dash-mini-label">Salida</div>
+              <div class="dash-date-val">
+                {{ fecha || 'Elegir fecha' }}
+              </div>
+            </div>
+
+            @if (idaYVuelta) {
+              <div (click)="toggleSelectorFechas('regreso')" class="dash-date-col dash-date-return">
+                <div class="dash-mini-label">Regreso</div>
+                <div class="dash-date-val">
+                  {{ fechaRegreso || 'Elegir fecha' }}
+                </div>
+              </div>
+            } @else {
+              <div class="dash-date-col dash-date-return" style="cursor: default; opacity: 0.45;">
+                <div class="dash-mini-label">Regreso</div>
+                <div class="dash-date-val" style="font-weight: 700; color: #94a3b8;">No aplica</div>
+              </div>
+            }
+          </div>
+
+          @if (mostrarSelectorFechas) {
+            <div class="dash-calendar-popover" [class.has-error]="resaltarFaltaFecha">
+              <div class="dash-calendar-header">
+                <h3>¿Cuándo quieres volar?</h3>
+                <button
+                  type="button"
+                  (click)="mostrarSelectorFechas = false"
+                  class="dash-close-btn">
+                  Cerrar
+                </button>
+              </div>
+
+              <div class="dash-calendar-months">
+                <div>
+                  <div class="dash-month-bar">
+                    <button
+                      type="button"
+                      (click)="cambiarMeses(-1)"
+                      [disabled]="esMesMinimoActual"
+                      class="dash-month-nav"
+                      [class.disabled-nav]="esMesMinimoActual">
+                      ‹
+                    </button>
+                    <strong class="dash-month-title">{{ tituloMesIzq }}</strong>
+                    <span class="dash-month-spacer"></span>
+                  </div>
+
+                  <div class="dash-weekdays">
+                    @for (dSem of diasSemana; track dSem) {
+                      <div>{{ dSem }}</div>
+                    }
+                  </div>
+
+                  <div class="dash-days-grid">
+                    @for (celda of grillaMesIzq; track $index) {
+                      @if (!celda.diaNumero) {
+                        <div class="dash-empty-day"></div>
+                      } @else {
+                        <button
+                          type="button"
+                          (click)="seleccionarDiaCalendario(celda)"
+                          [disabled]="celda.pasado"
+                          class="dash-day-btn"
+                          [class.past-day]="celda.pasado"
+                          [class.in-range-day]="estaEnRango(celda.fecha)"
+                          [class.selected-day]="celda.fecha === fecha || celda.fecha === fechaRegreso">
+                          <span class="dash-day-num">
+                            {{ celda.diaNumero }}
+                          </span>
+                          <span
+                            class="dash-day-price"
+                            [class.price-low]="celda.nivelPrecio === 'bajo'"
+                            [class.price-high]="celda.nivelPrecio === 'alto'"
+                            [class.price-mid]="celda.nivelPrecio === 'medio'">
+                            ${{ celda.precio }}
+                          </span>
+                        </button>
+                      }
+                    }
+                  </div>
+                </div>
+
+                <div>
+                  <div class="dash-month-bar">
+                    <span class="dash-month-spacer"></span>
+                    <strong class="dash-month-title">{{ tituloMesDer }}</strong>
+                    <button
+                      type="button"
+                      (click)="cambiarMeses(1)"
+                      class="dash-month-nav">
+                      ›
+                    </button>
+                  </div>
+
+                  <div class="dash-weekdays">
+                    @for (dSem of diasSemana; track dSem) {
+                      <div>{{ dSem }}</div>
+                    }
+                  </div>
+
+                  <div class="dash-days-grid">
+                    @for (celda of grillaMesDer; track $index) {
+                      @if (!celda.diaNumero) {
+                        <div class="dash-empty-day"></div>
+                      } @else {
+                        <button
+                          type="button"
+                          (click)="seleccionarDiaCalendario(celda)"
+                          [disabled]="celda.pasado"
+                          class="dash-day-btn"
+                          [class.past-day]="celda.pasado"
+                          [class.in-range-day]="estaEnRango(celda.fecha)"
+                          [class.selected-day]="celda.fecha === fecha || celda.fecha === fechaRegreso">
+                          <span class="dash-day-num">
+                            {{ celda.diaNumero }}
+                          </span>
+                          <span
+                            class="dash-day-price"
+                            [class.price-low]="celda.nivelPrecio === 'bajo'"
+                            [class.price-high]="celda.nivelPrecio === 'alto'"
+                            [class.price-mid]="celda.nivelPrecio === 'medio'">
+                            ${{ celda.precio }}
+                          </span>
+                        </button>
+                      }
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Pasajeros -->
+        <div class="dash-pax-box">
+          <label class="dash-mini-label">Pasajeros</label>
+          <select [(ngModel)]="pasajeros" class="dash-pax-select">
+            @for (num of [1,2,3,4,5,6,7,8,9]; track num) {
+              <option [value]="num" class="dash-option">{{ num }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Botón Buscar -->
+        <button
+          type="button"
+          (click)="buscarDisponibles()"
+          class="dash-search-btn">
+          Buscar
+        </button>
+      </div>
+
+      @if (mensajeValidacion) {
+        <div class="dash-validation-msg">
+          {{ mensajeValidacion }}
+        </div>
+      }
+
+      @if (buscado) {
+        <div class="dash-results-box">
+          <div class="dash-results-header">
+            <h3>
+              Vuelos disponibles: {{ origen }} → {{ destino }} ({{ idaYVuelta ? 'Ida y Vuelta' : 'Solo Ida' }} • {{ pasajeros }} {{ pasajeros === 1 ? 'pasajero' : 'pasajeros' }})
+            </h3>
+            <button
+              class="dash-manage-btn"
+              style="background: #E4572E; color: #ffffff; border: 1px solid #E4572E; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;"
+              type="button"
+              (click)="irA('vuelos')">
+              Ver Mis vuelos
+            </button>
+          </div>
+
+          <div class="dash-results-list">
+            @for (op of resultados; track op.id) {
+              <div class="dash-flight-card">
+                <div>
+                  <span class="dash-flight-badge">
+                    {{ op.aerolinea }} • {{ op.codigoVuelo }}
+                  </span>
+                  <div class="dash-flight-times">{{ op.horaSalida }} — {{ op.horaLlegada }}</div>
+                  <div class="dash-flight-meta">{{ op.fecha }} • {{ op.franjaHoraria }}</div>
+                </div>
+
+                <div>
+                  <div class="dash-flight-baggage">{{ op.equipajeIncluido }}</div>
+                  <div class="dash-flight-fare">{{ op.etiquetaTarifa }}</div>
+                  <div class="dash-flight-status">Disponible ({{ op.asientosDisponibles }} cupos disponibles)</div>
+                </div>
+
+                <div class="dash-flight-price-col">
+                  <div class="dash-flight-unit">{{ op.precioPorPersona | currency:'USD':'symbol':'1.2-2' }} / persona</div>
+                  <div class="dash-flight-total">Total: {{ op.precioTotalGrupo | currency:'USD':'symbol':'1.2-2' }}</div>
+                  <button
+                    type="button"
+                    (click)="reservarVuelo(op)"
+                    class="dash-reserve-btn">
+                    Reservar Ahora
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- MÓDULOS DEBAJO DEL BUSCADOR -->
+    <div id="modulos-finales-dash" class="quick-actions-section">
+      <h3 class="section-title-label">
+        Acciones Rápidas del pasajero
+      </h3>
+
       <div class="user-modules-grid">
-        
-        <!-- Módulo Vuelos -->
-        <div class="user-module-card" (click)="irA('vuelos')">
-          <div class="user-card-icon-container">
-            <svg class="user-card-svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+        <!-- Módulo 1: Mis vuelos -->
+        <div
+          (click)="irA('vuelos')"
+          class="user-module-card">
+          <div style="background: linear-gradient(135deg, rgba(228, 87, 46, 0.24) 0%, #0f172a 100%); padding: 18px 22px; border-bottom: 1px solid #273449; display: flex; justify-content: space-between; align-items: center;">
+            <span style="background: rgba(15, 23, 42, 0.88); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.16); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;">
+              Reservas y Check-in
+            </span>
+            <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(228, 87, 46, 0.18); border: 1px solid rgba(228, 87, 46, 0.45); color: #ff7a52; display: flex; align-items: center; justify-content: center;">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+            </div>
           </div>
-          <h4>Mis Vuelos</h4>
-          <p>Consulta rutas y conexiones aéreas.</p>
-          <button class="user-card-btn">Gestionar</button>
+
+          <div style="padding: 18px 22px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;">
+            <div>
+              <h4 style="margin: 0 0 4px; font-size: 18px; font-weight: 800; color: #ffffff;">Mis vuelos</h4>
+              <p style="margin: 0; font-size: 12.5px; color: #94a3b8; line-height: 1.4;">
+                Consulta reservas, pasajeros, check-in y boletos.
+              </p>
+            </div>
+            <button
+              type="button"
+              (click)="$event.stopPropagation(); irA('vuelos')"
+              style="background: #E4572E; color: #ffffff; border: 1px solid #ff7a52; border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0;">
+              Gestionar
+            </button>
+          </div>
         </div>
 
-        <!-- Módulo Reservas -->
-        <div class="user-module-card" (click)="irA('reservas')">
-          <div class="user-card-icon-container">
-            <svg class="user-card-svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+        <!-- Módulo 2: Ofertas -->
+        <div
+          (click)="irA('ofertas')"
+          class="user-module-card">
+          <div style="background: linear-gradient(135deg, rgba(56, 189, 248, 0.22) 0%, #0f172a 100%); padding: 18px 22px; border-bottom: 1px solid #273449; display: flex; justify-content: space-between; align-items: center;">
+            <span style="background: rgba(15, 23, 42, 0.88); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.16); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;">
+              Tarifas y Millas
+            </span>
+            <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; display: flex; align-items: center; justify-content: center;">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
           </div>
-          <h4>Mis Reservas</h4>
-          <p>Administra tiquetes y check-in.</p>
-          <button class="user-card-btn">Ver Reservas</button>
+
+          <div style="padding: 18px 22px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;">
+            <div>
+              <h4 style="margin: 0 0 4px; font-size: 18px; font-weight: 800; color: #ffffff;">Ofertas</h4>
+              <p style="margin: 0; font-size: 12.5px; color: #94a3b8; line-height: 1.4;">
+                Promociones exclusivas y ofertas de temporada.
+              </p>
+            </div>
+            <button
+              type="button"
+              (click)="$event.stopPropagation(); irA('ofertas')"
+              style="background: #E4572E; color: #ffffff; border: 1px solid #ff7a52; border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0;">
+              Explorar
+            </button>
+          </div>
         </div>
 
-        <!-- Módulo Promociones -->
-        <div class="user-module-card" (click)="irA('promociones')">
-          <div class="user-card-icon-container">
-            <svg class="user-card-svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <!-- Módulo 3: Soporte -->
+        <div
+          (click)="irA('soporte')"
+          class="user-module-card">
+          <div style="background: linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, #0f172a 100%); padding: 18px 22px; border-bottom: 1px solid #273449; display: flex; justify-content: space-between; align-items: center;">
+            <span style="background: rgba(15, 23, 42, 0.88); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.16); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;">
+              Atención 24/7
+            </span>
+            <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.4); color: #4ade80; display: flex; align-items: center; justify-content: center;">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636l3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
           </div>
-          <h4>Promociones</h4>
-          <p>Ofertas exclusivas para socios.</p>
-          <button class="user-card-btn">Explorar</button>
-        </div>
 
-        <!-- Módulo Soporte -->
-        <div class="user-module-card" (click)="irA('soporte')">
-          <div class="user-card-icon-container">
-            <svg class="user-card-svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636l3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <div style="padding: 18px 22px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;">
+            <div>
+              <h4 style="margin: 0 0 4px; font-size: 18px; font-weight: 800; color: #ffffff;">Soporte</h4>
+              <p style="margin: 0; font-size: 12.5px; color: #94a3b8; line-height: 1.4;">
+                Asistencia en aeropuertos 24/7 y tickets de ayuda.
+              </p>
+            </div>
+            <button
+              type="button"
+              (click)="$event.stopPropagation(); irA('soporte')"
+              style="background: #E4572E; color: #ffffff; border: 1px solid #ff7a52; border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0;">
+              Ayuda
+            </button>
           </div>
-          <h4>Soporte</h4>
-          <p>Asistencia en aeropuertos 24/7.</p>
-          <button class="user-card-btn">Ayuda</button>
         </div>
-
       </div>
     </div>
 

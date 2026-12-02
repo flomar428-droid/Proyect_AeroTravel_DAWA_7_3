@@ -1,0 +1,204 @@
+@if (contexto) {
+  <section class="paso2-page">
+    <div class="paso2-container">
+      <div class="paso2-header">
+        <div>
+          <span class="paso2-badge">PASO 2 DE RESERVA</span>
+          <h2>Titular e Información de Pasajeros</h2>
+          <p>
+            <strong>{{ contexto.opcion.aerolinea }}</strong> •
+            {{ contexto.origen }} → {{ contexto.destino }} •
+            {{ contexto.tipoViaje }} ({{ contexto.fecha }}@if (contexto.tipoViaje === 'Ida y vuelta' && contexto.fechaRegreso) { → {{ contexto.fechaRegreso }} })
+          </p>
+        </div>
+        <button type="button" class="btn-volver" (click)="cancelar.emit()">
+          ← Volver
+        </button>
+      </div>
+
+      <div class="paso2-resumen">
+        <span>Pasajeros a registrar: <strong>{{ contexto.cantidad }}</strong></span>
+        <span>
+          Total estimado:
+          <strong class="total-destacado">{{ (contexto.opcion.precioPorPersona * contexto.cantidad) | currency:'USD':'symbol':'1.2-2' }}</strong>
+        </span>
+      </div>
+
+      <!-- TITULAR DE LA RESERVA -->
+      <div class="paso2-card">
+        <div class="titular-title-row">
+          <h3>Titular de la reserva</h3>
+          <span class="titular-alert-dot">!</span>
+        </div>
+        <p class="paso2-subtitle">
+          Será la persona a la cual contactaremos para informarle sobre la reserva y administrar reembolsos.
+        </p>
+
+        <div class="grid-3">
+          <div class="campo">
+            <label>Pasajero titular *</label>
+            <select [(ngModel)]="titularPasajeroIdx">
+              @for (pax of pasajerosForm; track pax.id; let idx = $index) {
+                <option [value]="idx">{{ ((pax.nombres || '') + ' ' + (pax.apellidos || '')).trim() || ('Pasajero ' + (idx + 1)) }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="campo">
+            <label>Prefijo *</label>
+            <select [(ngModel)]="titularPrefijo">
+              @for (pref of prefijosTelefonicos; track pref) {
+                <option [value]="pref">{{ pref }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="campo">
+            <label>Teléfono móvil *</label>
+            <input type="tel" [(ngModel)]="titularTelefono" placeholder="Ej. 0991122334">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="campo">
+            <label>Correo electrónico *</label>
+            <input type="email" [(ngModel)]="titularCorreo" placeholder="correo@ejemplo.com">
+          </div>
+        </div>
+
+        <div class="checks-stack">
+          <label class="check-item">
+            <input type="checkbox" [(ngModel)]="aceptaTratamientoDatos">
+            <span>
+              Acepto el tratamiento de mis datos personales de conformidad con la política de privacidad.
+              <strong class="obligatorio-txt">* Obligatorio</strong>
+            </span>
+          </label>
+
+          <label class="check-item check-muted">
+            <input type="checkbox" [(ngModel)]="aceptaPromocionesDatos">
+            <span>Acepto el uso de mis datos personales para recibir promociones, ofertas y novedades de AeroTravel.</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- INFORMACIÓN DE PASAJEROS -->
+      <div class="paso2-card">
+        <h3>Información de pasajeros</h3>
+        <p class="paso2-subtitle">Ingresa la información tal como aparece en el documento de viaje.</p>
+
+        <div class="aviso-info">
+          Recuerda verificar nombres, apellidos y documento de identidad antes de confirmar tu reserva.
+        </div>
+
+        <div class="lista-pasajeros">
+          @for (pax of pasajerosForm; track pax.id; let idx = $index) {
+            <div class="pax-box">
+              <div class="pax-box-head">
+                <strong>Adulto {{ idx + 1 }} {{ ((pax.nombres || '') + ' ' + (pax.apellidos || '')).trim() }}</strong>
+                <span class="asiento-tag">Asiento sugerido: {{ pax.asiento }}</span>
+              </div>
+
+              <div class="grid-4">
+                <div class="campo">
+                  <label>Género</label>
+                  <select [(ngModel)]="pax.genero">
+                    @for (gen of opcionesGenero; track gen) {
+                      <option [value]="gen">{{ gen }}</option>
+                    }
+                  </select>
+                </div>
+
+                <div class="campo">
+                  <label>Nombre(s) *</label>
+                  <input type="text" [(ngModel)]="pax.nombres" placeholder="Ej. Marco">
+                </div>
+
+                <div class="campo">
+                  <label>Apellido(s) *</label>
+                  <input type="text" [(ngModel)]="pax.apellidos" placeholder="Ej. Malan">
+                </div>
+
+                <div class="campo">
+                  <label>Cédula / Pasaporte *</label>
+                  <input type="text" [(ngModel)]="pax.documentoIdentidad" placeholder="Ej. 0912345678">
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="campo">
+                  <label>Fecha de nacimiento</label>
+                  <div class="fecha-nac-grid">
+                    <select [(ngModel)]="nacimientoDiaPorPax[pax.id]" (change)="actualizarFechaNacimientoPax(pax)">
+                      @for (d of diasNacimiento; track d) {
+                        <option [value]="d < 10 ? ('0' + d) : ('' + d)">{{ d }}</option>
+                      }
+                    </select>
+                    <select [(ngModel)]="nacimientoMesPorPax[pax.id]" (change)="actualizarFechaNacimientoPax(pax)">
+                      @for (m of mesesNacimiento; track m.valor) {
+                        <option [value]="m.valor">{{ m.etiqueta }}</option>
+                      }
+                    </select>
+                    <select [(ngModel)]="nacimientoAnioPorPax[pax.id]" (change)="actualizarFechaNacimientoPax(pax)">
+                      @for (a of aniosNacimiento; track a) {
+                        <option [value]="'' + a">{{ a }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <label>Nacionalidad del documento de viaje *</label>
+                  <select [(ngModel)]="pax.nacionalidad">
+                    <option value="Ecuador">Ecuador</option>
+                    <option value="Colombia">Colombia</option>
+                    <option value="Perú">Perú</option>
+                    <option value="Estados Unidos">Estados Unidos</option>
+                    <option value="España">España</option>
+                    <option value="Otra">Otra</option>
+                  </select>
+                </div>
+              </div>
+
+              <label class="check-item check-espaciado">
+                <input type="checkbox" [(ngModel)]="mostrarViajeroFrecuentePorPax[pax.id]">
+                <span>Tengo número de viajero frecuente u otro programa.</span>
+              </label>
+
+              @if (mostrarViajeroFrecuentePorPax[pax.id]) {
+                <div class="grid-2">
+                  <div class="campo">
+                    <label>Programa de viajero frecuente</label>
+                    <input type="text" [(ngModel)]="pax.viajeroFrecuentePrograma" placeholder="Ej. AeroTravel Miles">
+                  </div>
+                  <div class="campo">
+                    <label>Número de viajero frecuente</label>
+                    <input type="text" [(ngModel)]="pax.viajeroFrecuenteNumero" placeholder="Ej. 13549589981">
+                  </div>
+                </div>
+              }
+
+              <div class="asistencia-fila">
+                <label class="check-item check-muted">
+                  <input type="checkbox" [(ngModel)]="pax.asistenciaEspecial">
+                  <span>Servicios de accesibilidad y asistencia (opcional)</span>
+                </label>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      @if (errorMensaje) {
+        <div class="paso2-error">{{ errorMensaje }}</div>
+      }
+
+      <div class="paso2-footer">
+        <button type="button" class="btn-volver" (click)="cancelar.emit()">Cancelar</button>
+        <button type="button" class="btn-confirmar" (click)="guardar()">
+          Siguiente / Confirmar Reserva
+        </button>
+      </div>
+    </div>
+  </section>
+}

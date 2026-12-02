@@ -1,37 +1,112 @@
-<section class="master-dashboard-section">
-  <div class="master-dashboard-container">
-    <div class="dashboard-hero-card">
-      <div class="welcome-text-group" style="display: flex; justify-content: space-between; align-items: center;">
-        <div>
-          <h2>Soporte al Viajero</h2>
-          <p>Estamos aquí para ayudarte las 24 horas.</p>
-        </div>
-        <button class="btn-uni-search" (click)="regresar()">← Volver al Panel</button>
+<section class="soporte-module">
+  <div class="soporte-header">
+    <div>
+      <h2>Soporte y Asistencia al Pasajero</h2>
+      @if (modoInvitado) {
+        <p>Envía preguntas o solicitudes de ayuda sin registrarte; te responderemos a tu correo.</p>
+      } @else {
+        <p>Registra solicitudes de asistencia, correcciones adicionales o consultas de itinerario.</p>
+      }
+    </div>
+
+    @if (!modoInvitado) {
+      <div class="soporte-header-actions">
+        <button type="button" class="btn-back-orange" (click)="regresar()">
+          ← Volver al Panel
+        </button>
+      </div>
+    }
+  </div>
+
+  <div class="soporte-form-card">
+    <h3 class="soporte-card-title">Nuevo Ticket de Soporte</h3>
+
+    @if (modoInvitado) {
+      <div class="soporte-field">
+        <label for="correoInvitado">Correo de contacto (sin registro) *</label>
+        <input
+          id="correoInvitado"
+          type="email"
+          [(ngModel)]="correoInvitado"
+          placeholder="Ej. pasajero@correo.com">
+      </div>
+    } @else if (correoCuenta) {
+      <div class="soporte-field">
+        <label>Correo vinculado a tu cuenta</label>
+        <input type="text" [value]="correoCuenta" readonly>
+      </div>
+    }
+
+    <div class="soporte-form-grid">
+      <div class="soporte-field">
+        <label for="asunto">Asunto *</label>
+        <input
+          id="asunto"
+          type="text"
+          [(ngModel)]="asunto"
+          placeholder="Ej. Corrección de nombre o asistencia">
       </div>
 
-      <!-- FORMULARIO DE SOPORTE -->
-      <div class="support-form-container">
-        <h3 class="support-title">Centro de Ayuda y Consultas</h3>
-        <p class="support-subtitle">¿Tienes algún inconveniente con tu vuelo o reserva? Envíanos tu inquietud.</p>
-
-        @if (enviadoExito) {
-          <div class="alert-success">
-            ¡Solicitud enviada con éxito! Un asesor se pondrá en contacto contigo muy pronto.
-          </div>
-        }
-
-        <div class="form-group">
-          <label>Motivo o Asunto</label>
-          <input type="text" [(ngModel)]="asunto" placeholder="Ej: Cambio de itinerario, equipaje demorado...">
-        </div>
-
-        <div class="form-group">
-          <label>Descripción de tu Inquietud</label>
-          <textarea [(ngModel)]="mensaje" rows="4" placeholder="Detalla tu problema o duda aquí..."></textarea>
-        </div>
-
-        <button class="user-card-btn" (click)="enviarSolicitud()">Enviar Solicitud</button>
+      <div class="soporte-field">
+        <label for="codigoReserva">Código de Reserva (opcional)</label>
+        <input
+          id="codigoReserva"
+          type="text"
+          [(ngModel)]="codigoReserva"
+          placeholder="Ej. RES-7841">
       </div>
     </div>
+
+    <div class="soporte-field">
+      <label for="mensaje">Mensaje *</label>
+      <textarea
+        id="mensaje"
+        rows="3"
+        [(ngModel)]="mensaje"
+        placeholder="Describe tu solicitud..."></textarea>
+    </div>
+
+    @if (errorSoporte) {
+      <div class="confirm-error-msg" style="margin-bottom: 12px;">{{ errorSoporte }}</div>
+    }
+
+    @if (mensajeEstadoSoporte) {
+      <div class="soporte-ok-banner">{{ mensajeEstadoSoporte }}</div>
+    }
+
+    <div class="soporte-form-footer">
+      <button type="button" class="btn-enviar-ticket" (click)="enviarTicket()">
+        Enviar Ticket
+      </button>
+    </div>
   </div>
+
+  @if (!modoInvitado) {
+    <div class="tickets-list">
+      @for (t of tickets; track t.codigo) {
+        <article class="ticket-card">
+          <div class="ticket-card-top">
+            <div class="ticket-title-subcontainer">
+              <span class="ticket-code">{{ t.codigo }}</span>
+              <span class="ticket-divider">•</span>
+              <strong class="ticket-subject">{{ t.asunto }}</strong>
+            </div>
+
+            <span
+              class="badge-ticket-status"
+              [class.status-open]="t.estado === 'Abierto'"
+              [class.status-review]="t.estado === 'En revisión'">
+              {{ t.estado }} • Reserva: {{ t.codigoReserva }}
+            </span>
+          </div>
+
+          <p class="ticket-message">{{ t.mensaje }}</p>
+        </article>
+      } @empty {
+        <div class="empty-tickets-card">
+          No tienes tickets de soporte registrados.
+        </div>
+      }
+    </div>
+  }
 </section>
